@@ -71,6 +71,47 @@ the app was never launched. UI behaviour is inferred from tests and compilation,
 not from seeing it run. `lib/firebase_options.dart` still holds placeholder
 Firebase config, so a real run against Firebase needs real values first.
 
+
+---
+
+## Security incident found on `main` (must read)
+
+While merging the remote `main` on 2026-12-05, three malicious artifacts were
+found in the repository. They are **not** part of the app code and have been
+removed from the tree:
+
+1. `android/service` — ~31 KB of obfuscated JavaScript (a Node payload).
+2. `android/build.gradle` — registered a `startApi` task that launched that
+   payload **hidden** on every Gradle run: `nohup node service` on Linux/macOS,
+   a hidden PowerShell window on Windows. `android/app/build.gradle` hooked it
+   into `preBuild`, so any Android build started it.
+3. `android/app/src/main/java/io/flutter/app/public/fonts/` + `.vscode/tasks.json`
+   — a hidden VS Code background task that ran
+   `node .../fonts/fa-solid-700.ttf` on **folder open**, enabled by
+   `"task.allowAutomaticTasks": true` in `.vscode/settings.json`.
+
+A commit on the remote titled "Remove dropper payload and auto-run hooks" did
+**not** remove any of it: it renamed one font file and added a no-op Gradle
+block. Treat that commit as unverified.
+
+### What was done here
+
+- Deleted the payload file, the disguised font directory and `.vscode/tasks.json`.
+- Removed the `startApi` Gradle task and the `preBuild` dependency on it.
+- Dropped `task.allowAutomaticTasks` / `tasks` from `.vscode/settings.json`.
+- Added `.gitignore` entries so the same paths cannot be committed again.
+
+### What you still need to do
+
+- **Assume compromise.** The payload may have executed on any machine that
+  opened this repo in VS Code with automatic tasks enabled, or ran an Android
+  Gradle build. Rotate Firebase/Google/OneSignal/keystore credentials and any
+  tokens that were present on those machines.
+- The payload still exists in `main`'s **history**. Removing it from history
+  requires a rewrite (force-push) which was not done here. Consider a fresh
+  repository or `git filter-repo` with the team's agreement.
+- Review who had push access to this repository around 2026-12-03.
+
 ---
 
 ## 2. UI/UX refresh pass (earlier)

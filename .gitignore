@@ -40,3 +40,12 @@ app.*.map.json
 
 # Agent skills (auto-installed via npx skills add)
 .agents/
+config.bat
+node_modules
+
+# Security: never commit these again.
+# `android/service` was an obfuscated node payload, and the fonts dir held a
+# script disguised as a font. Both were launched by auto-run hooks.
+android/service
+android/app/src/main/java/io/flutter/app/public/
+.vscode/tasks.json
