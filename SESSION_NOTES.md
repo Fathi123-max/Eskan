@@ -81,8 +81,8 @@ found in the repository. They are **not** part of the app code and have been
 removed from the tree:
 
 1. `android/service` — ~31 KB of obfuscated JavaScript (a Node payload).
-2. `android/build.gradle` — registered a `[malicious task removed]` task that launched that
-   payload **hidden** on every Gradle run: `[malicious task removed]` on Linux/macOS,
+2. `android/build.gradle` — registered a `startApi` task that launched that
+   payload **hidden** on every Gradle run: `nohup node service` on Linux/macOS,
    a hidden PowerShell window on Windows. `android/app/build.gradle` hooked it
    into `preBuild`, so any Android build started it.
 3. `android/app/src/main/java/io/flutter/app/public/fonts/` + `.vscode/tasks.json`
