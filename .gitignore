@@ -48,4 +48,16 @@ node_modules
 # script disguised as a font. Both were launched by auto-run hooks.
 android/service
 android/app/src/main/java/io/flutter/app/public/
-.vscode/tasks.json
+
+# Signing material & secrets — never commit these.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+mykeystore*
+android/key.properties
+.env.*.local
+!.env.example
+!.env.sample
+!.env.template

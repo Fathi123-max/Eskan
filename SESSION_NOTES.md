@@ -101,6 +101,24 @@ block. Treat that commit as unverified.
 - Dropped `task.allowAutomaticTasks` / `tasks` from `.vscode/settings.json`.
 - Added `.gitignore` entries so the same paths cannot be committed again.
 
+
+### Commit guard added (2026-12-05)
+
+Signing material and secrets can no longer be committed by accident:
+
+- `.githooks/pre-commit` blocks staged `.jks/.keystore/.p12/.pem`,
+  `key.properties`, `.env*`, `google-services.json`, `GoogleService-Info.plist`,
+  service-account JSON, keystore passwords added to tracked files, and PEM
+  private-key blocks. One-off override: `ALLOW_SECRETS=1 git commit ...`.
+- Enable it in every clone once: `git config core.hooksPath .githooks`.
+- `.gitignore` covers the same patterns, so `git add .` skips them.
+- `mykeystore.jks` and `mykeystore.jks.old` are untracked (files kept locally).
+  They are still in git history and must be treated as leaked.
+
+**Still open:** `android/gradle.properties` contains the release keystore
+password and key password in plaintext. They need to move to
+`android/key.properties` (gitignored) with a loader in `android/app/build.gradle`.
+
 ### What you still need to do
 
 - **Assume compromise.** The payload may have executed on any machine that
