@@ -3,58 +3,48 @@ import 'package:haider/models/used/catogrymodel.dart';
 
 void main() {
   group('Category', () {
-    test('fromMap creates valid model', () {
-      final map = {
+    test('fromMap creates a valid model', () {
+      final category = Category.fromMap(<String, dynamic>{
         'catogryname': 'Apartment',
         'catogryimage': 'https://example.com/apartment.jpg',
-      };
-
-      final category = Category.fromMap(map);
+      });
 
       expect(category.catogryname, 'Apartment');
       expect(category.catogryimage, 'https://example.com/apartment.jpg');
     });
 
     test('fromMap handles null fields', () {
-      final map = <String, dynamic>{};
-
-      final category = Category.fromMap(map);
+      final category = Category.fromMap(<String, dynamic>{});
 
       expect(category.catogryname, isNull);
       expect(category.catogryimage, isNull);
     });
 
     test('toMap serializes correctly', () {
-      final category = Category(
+      final map = Category(
         catogryname: 'Villa',
-        catogryimage: ' villa.jpg',
-      );
-
-      final map = category.toMap();
+        catogryimage: 'villa.jpg',
+      ).toMap();
 
       expect(map['catogryname'], 'Villa');
-      expect(map['catogryimage'], ' villa.jpg');
+      expect(map['catogryimage'], 'villa.jpg');
     });
 
-    test('copyWith creates modified copy', () {
-      final original = Category(
+    test('copyWith creates a modified copy', () {
+      final modified = Category(
         catogryname: 'Apartment',
         catogryimage: 'old.jpg',
-      );
-
-      final modified = original.copyWith(catogryimage: 'new.jpg');
+      ).copyWith(catogryimage: 'new.jpg');
 
       expect(modified.catogryname, 'Apartment');
       expect(modified.catogryimage, 'new.jpg');
     });
 
     test('copyWith preserves original values', () {
-      final original = Category(
+      final modified = Category(
         catogryname: 'Apartment',
         catogryimage: 'image.jpg',
-      );
-
-      final modified = original.copyWith();
+      ).copyWith();
 
       expect(modified.catogryname, 'Apartment');
       expect(modified.catogryimage, 'image.jpg');
@@ -88,24 +78,20 @@ void main() {
         catogryname: 'Office',
         catogryimage: 'office.jpg',
       );
-
-      final json = original.toJson();
-      final decoded = Category.fromJson(json);
+      final decoded = Category.fromJson(original.toJson());
 
       expect(decoded.catogryname, original.catogryname);
       expect(decoded.catogryimage, original.catogryimage);
     });
 
     test('toString includes category info', () {
-      final category = Category(
+      final str = Category(
         catogryname: 'Shop',
         catogryimage: 'shop.jpg',
-      );
-
-      final str = category.toString();
+      ).toString();
 
       expect(str, contains('Shop'));
       expect(str, contains('shop.jpg'));
     });
   });
-});
+}

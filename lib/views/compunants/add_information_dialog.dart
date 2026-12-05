@@ -70,7 +70,7 @@ class _EnterInfoDialogState extends State<EnterInfoDialog> {
                     ),
                     labelText: 'Name'.tr,
                     labelStyle: TextStyle(color: Colors.grey),
-                    prefixIcon: Icon(
+                    prefixIcon: FaIcon(
                       FontAwesomeIcons.person,
                       color: Colors.grey,
                     ),
@@ -106,7 +106,7 @@ class _EnterInfoDialogState extends State<EnterInfoDialog> {
                     ),
                     labelText: 'Phone'.tr,
                     labelStyle: TextStyle(color: Colors.grey),
-                    prefixIcon: Icon(
+                    prefixIcon: FaIcon(
                       FontAwesomeIcons.phone,
                       color: Colors.grey,
                     ),

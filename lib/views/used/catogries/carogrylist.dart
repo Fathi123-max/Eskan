@@ -27,9 +27,11 @@ class CategoryListPage extends StatelessWidget {
                 ),
                 itemCount: categoryController.categoryList.value.length,
                 itemBuilder: (BuildContext context, int index) {
+                  final category = categoryController.categoryList[index];
                   return _buildServiceCategory(
-                      categoryController.categoryList[index].catogryname!,
-                      categoryController.categoryList[index].catogryimage!);
+                    category.catogryname ?? '',
+                    category.catogryimage ?? '',
+                  );
                 },
               ));
   }
@@ -161,8 +163,16 @@ class _catogryViewState extends State<catogryView> {
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(10),
                                     image: DecorationImage(
-                                      image: NetworkImage(rentOutController
-                                          .allcatList[index].images[0]),
+                                      image: NetworkImage(
+                                        rentOutController
+                                                    .allcatList[index]
+                                                    .images
+                                                    ?.isNotEmpty ==
+                                                true
+                                            ? rentOutController
+                                                .allcatList[index].images![0]
+                                            : '',
+                                      ),
                                       fit: BoxFit.cover,
                                     ),
                                   ),
@@ -175,7 +185,8 @@ class _catogryViewState extends State<catogryView> {
                                     children: [
                                       Text(
                                         rentOutController
-                                            .allcatList[index].address,
+                                                .allcatList[index].address ??
+                                            '',
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 12,
@@ -184,7 +195,8 @@ class _catogryViewState extends State<catogryView> {
                                       SizedBox(height: 4),
                                       Text(
                                         rentOutController
-                                            .allcatList[index].descr,
+                                                .allcatList[index].descr ??
+                                            '',
                                         style: TextStyle(
                                           fontSize: 14,
                                           color: Colors.black54,

@@ -49,5 +49,5 @@ class CityModel {
 
   /// Hash code.
   @override
-  int get hashCode => Object.hash(cityname);
+  int get hashCode => cityname.hashCode;
 }

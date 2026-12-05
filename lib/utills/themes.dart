@@ -1,69 +1,62 @@
 import 'package:flutter/material.dart';
 
-const lightColorScheme = ColorScheme(
-  brightness: Brightness.light,
-  primary: Color(0xFF00658D),
-  onPrimary: Color(0xFFFFFFFF),
-  primaryContainer: Color(0xFFC6E7FF),
-  onPrimaryContainer: Color(0xFF001E2D),
-  secondary: Color(0xFF4F616E),
-  onSecondary: Color(0xFFFFFFFF),
-  secondaryContainer: Color(0xFFD2E5F4),
-  onSecondaryContainer: Color(0xFF0B1D28),
-  tertiary: Color(0xFF62597C),
-  onTertiary: Color(0xFFFFFFFF),
-  tertiaryContainer: Color(0xFFE8DDFF),
-  onTertiaryContainer: Color(0xFF1E1635),
-  error: Color(0xFFBA1A1A),
-  errorContainer: Color(0xFFFFDAD6),
-  onError: Color(0xFFFFFFFF),
-  onErrorContainer: Color(0xFF410002),
-  background: Color(0xFFFCFCFF),
-  onBackground: Color(0xFF191C1E),
-  surface: Color(0xFFFCFCFF),
-  onSurface: Color(0xFF191C1E),
-  surfaceVariant: Color(0xFFDDE3EA),
-  onSurfaceVariant: Color(0xFF41484D),
-  outline: Color(0xFF71787E),
-  onInverseSurface: Color(0xFFF0F1F3),
-  inverseSurface: Color(0xFF2E3133),
-  inversePrimary: Color(0xFF83CFFF),
-  shadow: Color(0xFF000000),
-  surfaceTint: Color(0xFF00658D),
-  outlineVariant: Color(0xFFC1C7CE),
-  scrim: Color(0xFF000000),
-);
+/// Brand seed used for both light and dark color schemes.
+const Color brandSeed = Color(0xFF00658D);
 
-const darkColorScheme = ColorScheme(
-  brightness: Brightness.dark,
-  primary: Color(0xFF83CFFF),
-  onPrimary: Color(0xFF00344B),
-  primaryContainer: Color(0xFF004C6B),
-  onPrimaryContainer: Color(0xFFC6E7FF),
-  secondary: Color(0xFFB6C9D8),
-  onSecondary: Color(0xFF21323E),
-  secondaryContainer: Color(0xFF374955),
-  onSecondaryContainer: Color(0xFFD2E5F4),
-  tertiary: Color(0xFFCCC1E9),
-  onTertiary: Color(0xFF332B4B),
-  tertiaryContainer: Color(0xFF4A4263),
-  onTertiaryContainer: Color(0xFFE8DDFF),
-  error: Color(0xFFFFB4AB),
-  errorContainer: Color(0xFF93000A),
-  onError: Color(0xFF690005),
-  onErrorContainer: Color(0xFFFFDAD6),
-  background: Color(0xFF191C1E),
-  onBackground: Color(0xFFE2E2E5),
-  surface: Color(0xFF191C1E),
-  onSurface: Color(0xFFE2E2E5),
-  surfaceVariant: Color(0xFF41484D),
-  onSurfaceVariant: Color(0xFFC1C7CE),
-  outline: Color(0xFF8B9198),
-  onInverseSurface: Color(0xFF191C1E),
-  inverseSurface: Color(0xFFE2E2E5),
-  inversePrimary: Color(0xFF00658D),
-  shadow: Color(0xFF000000),
-  surfaceTint: Color(0xFF83CFFF),
-  outlineVariant: Color(0xFF41484D),
-  scrim: Color(0xFF000000),
-);
+/// Builds the app theme from the brand seed.
+///
+/// `ColorScheme.fromSeed` keeps the tonal palette coherent across every
+/// Material 3 component, and the explicit `primary` keeps the existing brand
+/// color exactly as-is instead of an algorithmically nudged tone.
+ThemeData buildTheme(Brightness brightness) {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: brandSeed,
+    brightness: brightness,
+  ).copyWith(
+    primary: brightness == Brightness.light ? brandSeed : const Color(0xFF83CFFF),
+    onPrimary: brightness == Brightness.light
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF00344B),
+    error: brightness == Brightness.light
+        ? const Color(0xFFBA1A1A)
+        : const Color(0xFFFFB4AB),
+  );
+
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: scheme.surface,
+    appBarTheme: AppBarTheme(
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
+      elevation: 0,
+      scrolledUnderElevation: 0.5,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+      ),
+    ),
+    bottomNavigationBarTheme: BottomNavigationBarThemeData(
+      backgroundColor: scheme.surface,
+      selectedItemColor: scheme.primary,
+      unselectedItemColor: scheme.onSurfaceVariant,
+      type: BottomNavigationBarType.fixed,
+      elevation: 0,
+    ),
+  );
+}
+
+/// Light color scheme, kept for direct `colorScheme:` uses.
+final ColorScheme lightColorScheme = buildTheme(Brightness.light).colorScheme;
+
+/// Dark color scheme, kept for direct `colorScheme:` uses.
+final ColorScheme darkColorScheme = buildTheme(Brightness.dark).colorScheme;

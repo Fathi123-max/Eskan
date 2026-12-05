@@ -3,42 +3,33 @@ import 'package:haider/models/used/cityModel.dart';
 
 void main() {
   group('CityModel', () {
-    test('fromMap creates valid model', () {
-      final map = {'cityname': 'Cairo'};
-
-      final city = CityModel.fromMap(map);
+    test('fromMap creates a valid model', () {
+      final city = CityModel.fromMap(<String, dynamic>{'cityname': 'Cairo'});
 
       expect(city.cityname, 'Cairo');
     });
 
-    test('fromMap handles null cityname', () {
-      final map = <String, dynamic>{};
-
-      final city = CityModel.fromMap(map);
+    test('fromMap handles a null cityname', () {
+      final city = CityModel.fromMap(<String, dynamic>{});
 
       expect(city.cityname, isNull);
     });
 
     test('toMap serializes correctly', () {
-      final city = CityModel(cityname: 'Alexandria');
-
-      final map = city.toMap();
+      final map = CityModel(cityname: 'Alexandria').toMap();
 
       expect(map['cityname'], 'Alexandria');
     });
 
-    test('copyWith creates modified copy', () {
-      final original = CityModel(cityname: 'Cairo');
-
-      final modified = original.copyWith(cityname: 'Giza');
+    test('copyWith creates a modified copy', () {
+      final modified =
+          CityModel(cityname: 'Cairo').copyWith(cityname: 'Giza');
 
       expect(modified.cityname, 'Giza');
     });
 
     test('copyWith preserves original values', () {
-      final original = CityModel(cityname: 'Cairo');
-
-      final modified = original.copyWith();
+      final modified = CityModel(cityname: 'Cairo').copyWith();
 
       expect(modified.cityname, 'Cairo');
     });
@@ -61,17 +52,13 @@ void main() {
 
     test('JSON serialization round-trip', () {
       final original = CityModel(cityname: 'Cairo');
-
-      final json = original.toJson();
-      final decoded = CityModel.fromJson(json);
+      final decoded = CityModel.fromJson(original.toJson());
 
       expect(decoded.cityname, original.cityname);
     });
 
-    test('toString includes city name', () {
-      final city = CityModel(cityname: 'Cairo');
-
-      expect(city.toString(), contains('Cairo'));
+    test('toString includes the city name', () {
+      expect(CityModel(cityname: 'Cairo').toString(), contains('Cairo'));
     });
   });
-});
+}

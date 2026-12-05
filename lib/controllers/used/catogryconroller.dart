@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:get/get_rx/src/rx_types/rx_types.dart';
 import 'package:get/get_state_manager/src/simple/get_controllers.dart';
 
@@ -6,7 +8,7 @@ import '../../services/PropertyServices.dart';
 
 class CategoryController extends GetxController {
   final RxList<Category> categoryList = RxList<Category>([]);
-  StreamSubscription? _categorySubscription;
+  StreamSubscription<List<Category>>? _categorySubscription;
 
   @override
   void onInit() {

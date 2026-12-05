@@ -5,7 +5,7 @@ class CurrentUserInfoController extends GetxController {
   // AuthController authController = Get.find();
   var selectedIndex = 0.obs;
   var Id = ''.obs;
-  var currentUserinformation;
+  Object? currentUserinformation;
   var currentUserId = ''.obs;
   PropertyServices firestoreService = PropertyServices();
 

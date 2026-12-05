@@ -4,6 +4,13 @@ analyzer:
   exclude:
     - "**/*.g.dart"
     - "**/*.mocks.dart"
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
   language:
     strict-casts: true
     strict-inference: true
@@ -25,7 +32,6 @@ linter:
     - close_sinks
     - test_types_in_equals
     - throw_in_finally
-    - use_key_in_test_expects
 
 formatter:
   page_width: 100

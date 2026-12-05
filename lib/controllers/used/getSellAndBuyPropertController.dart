@@ -8,14 +8,14 @@ class GetSellAndBuyPropertyController extends GetxController {
   var allBuyList = <PropertyModel>[].obs;
   var isLoading = false.obs;
 
-  getSellProprtyOfCurrentUser() async {
+  Future<void> getSellProprtyOfCurrentUser() async {
     isLoading(true);
     var newList = await firestoreService.getCurrentUserPropertyForSelling();
     currentUserSellinglist.value = newList;
     isLoading(false);
   }
 
-  getAllBuyingProperty() async {
+  Future<void> getAllBuyingProperty() async {
     isLoading(true);
     var newList = await firestoreService.getAllBuyingList();
     allBuyList.value = newList;

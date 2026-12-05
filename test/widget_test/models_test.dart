@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haider/models/used/propertyModel.dart';
 
 void main() {
   group('PropertyModel', () {
-    test('fromMap creates valid model', () {
-      final map = {
+    test('fromMap creates a valid model', () {
+      final map = <String, dynamic>{
         'username': 'Test User',
         'usernumber': '+20123456789',
         'date': '2024-01-01',
@@ -23,7 +22,7 @@ void main() {
         'kitchen': '1',
         'descr': 'Nice apartment',
         'price': '5000',
-        'images': ['https://example.com/image.jpg'],
+        'images': <String>['https://example.com/image.jpg'],
       };
 
       final property = PropertyModel.fromMap(map);
@@ -35,19 +34,13 @@ void main() {
     });
 
     test('firstImageUrl returns null for empty images', () {
-      final property = PropertyModel(
-        images: [],
-        address: 'Test',
-      );
+      final property = PropertyModel(images: <String>[], address: 'Test');
 
       expect(property.firstImageUrl, isNull);
     });
 
     test('firstImageUrl returns null for null images', () {
-      final property = PropertyModel(
-        images: null,
-        address: 'Test',
-      );
+      final property = PropertyModel(images: null, address: 'Test');
 
       expect(property.firstImageUrl, isNull);
     });
@@ -66,7 +59,7 @@ void main() {
       expect(map['price'], '5000');
     });
 
-    test('copyWith creates modified copy', () {
+    test('copyWith creates a modified copy', () {
       final original = PropertyModel(
         username: 'Original',
         city: 'Cairo',
@@ -80,7 +73,7 @@ void main() {
       expect(modified.price, '6000');
     });
 
-    test('copyWith preserves original values when not specified', () {
+    test('copyWith preserves original values', () {
       final original = PropertyModel(
         username: 'Original',
         city: 'Cairo',
@@ -95,18 +88,8 @@ void main() {
     });
 
     test('equality works correctly', () {
-      final p1 = PropertyModel(
-        username: 'User',
-        city: 'Cairo',
-        price: '5000',
-      );
-
-      final p2 = PropertyModel(
-        username: 'User',
-        city: 'Cairo',
-        price: '5000',
-      );
-
+      final p1 = PropertyModel(username: 'User', city: 'Cairo', price: '5000');
+      final p2 = PropertyModel(username: 'User', city: 'Cairo', price: '5000');
       final p3 = PropertyModel(
         username: 'Different',
         city: 'Cairo',
@@ -118,27 +101,19 @@ void main() {
     });
 
     test('hashCode is consistent with equality', () {
-      final p1 = PropertyModel(
-        username: 'User',
-        city: 'Cairo',
-        price: '5000',
-      );
-
-      final p2 = PropertyModel(
-        username: 'User',
-        city: 'Cairo',
-        price: '5000',
-      );
+      final p1 = PropertyModel(username: 'User', city: 'Cairo', price: '5000');
+      final p2 = PropertyModel(username: 'User', city: 'Cairo', price: '5000');
 
       expect(p1.hashCode, equals(p2.hashCode));
     });
 
     test('PropertyFor enum serialization', () {
-      expect(PropertyForExtension.value(PropertyFor.sale), 'sale');
-      expect(PropertyForExtension.value(PropertyFor.rent), 'rent');
+      expect(PropertyFor.sale.value, 'sale');
+      expect(PropertyFor.rent.value, 'rent');
       expect(PropertyForExtension.fromString('sale'), PropertyFor.sale);
       expect(PropertyForExtension.fromString('rent'), PropertyFor.rent);
       expect(PropertyForExtension.fromString('unknown'), PropertyFor.rent);
+      expect(PropertyForExtension.fromString(null), PropertyFor.rent);
     });
 
     test('JSON serialization round-trip', () {
@@ -148,8 +123,7 @@ void main() {
         price: '5000',
       );
 
-      final json = original.toJson();
-      final decoded = PropertyModel.fromJson(json);
+      final decoded = PropertyModel.fromJson(original.toJson());
 
       expect(decoded.username, original.username);
       expect(decoded.city, original.city);
@@ -157,13 +131,12 @@ void main() {
     });
 
     test('list JSON serialization', () {
-      final list = [
+      final list = <PropertyModel>[
         PropertyModel(username: 'User1', city: 'Cairo', price: '5000'),
         PropertyModel(username: 'User2', city: 'Alex', price: '6000'),
       ];
 
-      final json = PropertyModel.toListJson(list);
-      final decoded = PropertyModel.fromListJson(json);
+      final decoded = PropertyModel.fromListJson(PropertyModel.toListJson(list));
 
       expect(decoded.length, 2);
       expect(decoded[0].username, 'User1');
@@ -184,4 +157,4 @@ void main() {
       expect(str, contains('5000'));
     });
   });
-});
+}

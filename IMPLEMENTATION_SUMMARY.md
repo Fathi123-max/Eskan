@@ -1,3 +1,10 @@
+> **Status update (repair pass):** this summary describes the original UI refresh.
+> That pass did not compile, and a later repair pass fixed the package name,
+> restored deleted dependencies, moved GetX to the stable 4.6.6 line, rewrote
+> the broken token/helper/route/screen files, and verified the project with
+> `flutter analyze` (0 errors), `flutter test` (51 passing) and
+> `flutter build bundle`. See `SESSION_NOTES.md` for the authoritative record.
+
 # Implementation Summary
 
 ## What happened in this session

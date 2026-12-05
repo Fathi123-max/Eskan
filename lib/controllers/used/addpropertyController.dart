@@ -3,7 +3,7 @@ import 'package:get/get.dart';
 import 'package:haider/models/used/propertyModel.dart';
 import 'package:haider/services/PropertyServices.dart';
 import 'package:haider/utills/customColors.dart';
-import 'package:multi_image_picker/multi_image_picker.dart';
+import 'package:image_picker/image_picker.dart';
 
 class AddPropertyController extends GetxController {
   // Variables
@@ -12,7 +12,7 @@ class AddPropertyController extends GetxController {
   var selectedValue = 'اختار نوع العقار'.obs;
   var selectedColor = CustomColors.prime_color.obs;
   var unSelectedColor = CustomColors.secondary_color.obs;
-  var images = <Asset>[].obs;
+  var images = <XFile>[].obs;
   final PropertyModel propertyModel = PropertyModel();
   final PropertyServices firestoreService = PropertyServices();
   final propertyFormKey = GlobalKey<FormState>();
@@ -50,15 +50,23 @@ class AddPropertyController extends GetxController {
     super.onClose();
   }
 
-  /// Pick images for the property listing
+  /// Maximum number of photos a listing may carry.
+  static const int maxImages = 7;
+
+  final ImagePicker _picker = ImagePicker();
+
+  /// Pick images for the property listing.
+  ///
+  /// Uses `image_picker` (the maintained plugin) instead of the discontinued
+  /// `multi_image_picker`, and keeps at most [maxImages] photos.
   Future<void> getImage() async {
-    final pickedImages = await MultiImagePicker.pickImages(
-      maxImages: 7,
-      enableCamera: true,
-      selectedAssets: images,
-    );
-    if (pickedImages != null) {
-      images.value = pickedImages;
-    }
+    final pickedImages = await _picker.pickMultiImage(limit: maxImages);
+    if (pickedImages.isEmpty) return;
+    images.value = pickedImages.take(maxImages).toList();
+  }
+
+  /// Removes one picked image.
+  void removeImage(XFile image) {
+    images.remove(image);
   }
 }

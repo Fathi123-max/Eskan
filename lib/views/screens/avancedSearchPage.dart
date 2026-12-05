@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 
 import 'package:haider/models/used/propertyModel.dart';
 import 'package:haider/utills/ui_tokens.dart';
-import 'package:haider/utills/ui_helpers.dart';
 import 'package:haider/views/screens/search_results.dart';
 
 import '../../controllers/used/citycontroller.dart';
@@ -15,7 +14,7 @@ import '../../controllers/used/search_controller.dart';
 /// - calmer search surface instead of a hard card with a hard elevation
 /// - one honest accent for the primary action
 /// - Arabic labels and hint text everywhere
-/// - the search button now uses the refreshed [SearchButton] treatment
+/// - a clear in-progress state while the query runs
 class PropertySearchPage extends StatefulWidget {
   const PropertySearchPage({super.key});
 
@@ -26,20 +25,19 @@ class PropertySearchPage extends StatefulWidget {
 class _PropertySearchPageState extends State<PropertySearchPage> {
   String? city;
   final SearchControllerCustom searchControllerCustom = Get.find();
-  final SearchController searchController = SearchController();
+  final TextEditingController searchController = TextEditingController();
 
-  List<PropertyModel> properties = [];
   bool isSearching = false;
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final cityController = Get.find<CityController>();
-    final cityItems = cityController.cityList
-        .map((city) => DropdownMenuItem(
-              value: city.cityname,
-              child: Text(city.cityname ?? ''),
-            ))
-        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -54,63 +52,77 @@ class _PropertySearchPageState extends State<PropertySearchPage> {
         elevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(Space.sm),
+        padding: const EdgeInsets.all(Space.md),
         children: [
-          const SizedBox(height: Space.sm),
-          _SearchField(
-            controller: searchController,
-            hintText: 'ابحث باسم المنطقة',
-          ),
-
+          _buildSearchField(),
           const SizedBox(height: Space.md),
+          Obx(() {
+            final cities = cityController.cityList
+                .map((item) => item.cityname)
+                .whereType<String>()
+                .toList();
 
-          _FilterCard(
-            city: city,
-            cityItems: cityItems,
-            onCityChanged: (value) {
-              setState(() {
-                city = value;
-              });
-            },
-          ),
+            // Keep the selection valid if the city list changes.
+            if (city != null && !cities.contains(city)) {
+              city = null;
+            }
 
+            return _FilterCard(
+              city: city,
+              cities: cities,
+              onCityChanged: (value) => setState(() => city = value),
+            );
+          }),
           const SizedBox(height: Space.md),
-
-          SizedBox(
-            width: double.infinity,
-            child: Semantics(
-              button: true,
-              label: 'بحث عن عقارات',
-              child: isSearching
-                  ? const Padding(
-                      padding: EdgeInsets.symmetric(vertical: Space.sm),
-                      child: Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : ElevatedButton(
-                      onPressed: _performSearch,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Accent.primary,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(Radius.chip),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: Space.sm),
-                      ),
-                      child: Text(
-                        'بحث',
-                        style: Type.metadataStyle(
-                          size: 16,
-                          weight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-            ),
-          ),
+          _buildSearchAction(),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return TextField(
+      controller: searchController,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (_) => _performSearch(),
+      decoration: InputDecoration(
+        hintText: 'ابحث باسم المنطقة',
+        prefixIcon: const Icon(Icons.search, color: Accent.primary),
+        suffixIcon: IconButton(
+          icon: const Icon(Icons.clear),
+          tooltip: 'مسح',
+          onPressed: searchController.clear,
+        ),
+        filled: true,
+        fillColor: AppSurface.variant,
+        border: OutlineInputBorder(
+          borderRadius: Radii.cardRadius,
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSearchAction() {
+    if (isSearching) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: Space.md),
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      );
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      height: Touch.minTarget,
+      child: FilledButton.icon(
+        onPressed: _performSearch,
+        icon: const Icon(Icons.search),
+        label: const Text('بحث'),
+        style: FilledButton.styleFrom(
+          backgroundColor: Accent.primary,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: Radii.chipRadius),
+        ),
       ),
     );
   }
@@ -118,71 +130,34 @@ class _PropertySearchPageState extends State<PropertySearchPage> {
   Future<void> _performSearch() async {
     if (isSearching) return;
 
-    setState(() {
-      isSearching = true;
-    });
+    setState(() => isSearching = true);
 
+    List<PropertyModel> results = [];
     try {
-      final results =
-          await searchControllerCustom.performSearch(
+      results = await searchControllerCustom.performSearch(
         city: city,
         searchText: searchController.text.trim(),
       );
-
+    } catch (_) {
       if (mounted) {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) =>
-                SearchResultPage(propertyModelList: results),
+        Get.showSnackbar(
+          const GetSnackBar(
+            message: 'تعذر إكمال البحث، حاول مرة أخرى',
+            duration: Duration(seconds: 3),
           ),
         );
       }
+      return;
     } finally {
       if (mounted) {
-        setState(() {
-          isSearching = false;
-        });
+        setState(() => isSearching = false);
       }
     }
-  }
-}
 
-class _SearchField extends StatelessWidget {
-  final TextEditingController controller;
-  final String hintText;
-
-  const _SearchField({
-    required this.controller,
-    required this.hintText,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SearchBar(
-      controller: controller,
-      hintText: hintText,
-      leading: Icon(
-        Icons.search,
-        color: Accent.primary,
-      ),
-      trailing: [
-        IconButton(
-          icon: const Icon(Icons.clear),
-          onPressed: () {
-            controller.clear();
-          },
-        ),
-      ],
-      padding: const MaterialStatePropertyAll<EdgeInsetsDirectional>(
-        EdgeInsetsDirectional.symmetric(horizontal: Space.sm),
-      ),
-      shape: MaterialStatePropertyAll<OutlinedBorder>(
-        RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radius.card),
-        ),
-      ),
-      backgroundColor: const MaterialStatePropertyAll<Color>(
-        Surface.surfaceVariant,
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SearchResultPage(propertyModelList: results),
       ),
     );
   }
@@ -190,12 +165,12 @@ class _SearchField extends StatelessWidget {
 
 class _FilterCard extends StatelessWidget {
   final String? city;
-  final List<DropdownMenuItem<String>> cityItems;
+  final List<String> cities;
   final ValueChanged<String?> onCityChanged;
 
   const _FilterCard({
     required this.city,
-    required this.cityItems,
+    required this.cities,
     required this.onCityChanged,
   });
 
@@ -204,32 +179,34 @@ class _FilterCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Space.md),
       decoration: BoxDecoration(
-        color: Surface.card,
-        borderRadius: BorderRadius.circular(Radius.card),
+        color: AppSurface.card,
+        borderRadius: Radii.cardRadius,
         border: Border.all(color: Accent.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'الفلاتر',
-            style: Type.sectionTitleStyle(),
-          ),
+          Text('الفلاتر', style: AppText.sectionTitleStyle()),
           const SizedBox(height: Space.sm),
           DropdownButtonFormField<String>(
-            value: city,
+            initialValue: city,
+            isExpanded: true,
             decoration: InputDecoration(
               hintText: 'اختر المدينة',
-              border: OutlineInputBorder(
-                borderRadius:
-                    BorderRadius.circular(Radius.chip),
-              ),
+              border: OutlineInputBorder(borderRadius: Radii.chipRadius),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: Space.sm,
                 vertical: Space.xs,
               ),
             ),
-            items: cityItems,
+            items: cities
+                .map(
+                  (name) => DropdownMenuItem<String>(
+                    value: name,
+                    child: Text(name),
+                  ),
+                )
+                .toList(),
             onChanged: onCityChanged,
           ),
         ],

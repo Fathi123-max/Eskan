@@ -4,59 +4,56 @@ import 'package:get/get.dart';
 import 'package:haider/models/used/propertyModel.dart';
 
 import '../../controllers/used/favourateController.dart';
-import '../../utills/ui_tokens.dart';
 import '../../utills/ui_helpers.dart';
+import '../../utills/ui_tokens.dart';
 import '../screens/propertyDetailScreen.dart';
 
 /// Property card widget displaying property image, details, and price.
 ///
 /// Refreshed card treatment:
-/// - calmer surface with one honest accent rather than a decorative shadow on
+/// - calmer surface with one honest accent instead of a decorative shadow on
 ///   every card
 /// - clearer reading order for RTL: photo, price, address, city, specs
 /// - accessible favorite hit target with a real minimum touch size
-/// - null-safe badges and labels that do not collapse into empty strings
-class RealViewCard extends GetView {
-  final FavoritesController favoritesController = Get.find();
-
+/// - null-safe badges and labels that never collapse into empty strings
+class RealViewCard extends StatelessWidget {
   /// The property to display.
   final PropertyModel property;
 
   /// Creates a [RealViewCard] for the given property.
   const RealViewCard({super.key, required this.property});
 
+  FavoritesController get _favorites => Get.find<FavoritesController>();
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => Get.to(() => PropertyDetailScreen(property: property)),
-      child: _buildCard(context),
-    );
-  }
-
-  Widget _buildCard(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.all(Space.sm),
-      decoration: BoxDecoration(
-        color: Surface.card,
-        borderRadius: BorderRadius.circular(Radius.card),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(Radius.card),
-        child: Stack(
-          children: [
-            _buildImage(),
-            _buildTypeBadge(),
-            _buildAreaBadge(),
-            _buildFavoriteChip(),
-            _buildInfoOverlay(),
+      child: Container(
+        margin: const EdgeInsets.all(Space.sm),
+        decoration: BoxDecoration(
+          color: AppSurface.card,
+          borderRadius: Radii.cardRadius,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: Radii.cardRadius,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              _buildImage(),
+              _buildInfoOverlay(),
+              _buildTypeBadge(),
+              _buildAreaBadge(),
+              _buildFavoriteChip(),
+            ],
+          ),
         ),
       ),
     );
@@ -67,9 +64,8 @@ class RealViewCard extends GetView {
       builder: (context, constraints) {
         // Keep the photo large enough to judge the home, but not taller than
         // the card needs to be on narrow screens.
-        final imageHeight = constraints.maxWidth > 360
-            ? constraints.maxWidth * 0.62
-            : constraints.maxWidth * 0.7;
+        final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 320.0;
+        final imageHeight = width > 360 ? width * 0.62 : width * 0.7;
 
         return CachedNetworkImage(
           imageUrl: property.firstImageUrl ?? '',
@@ -77,17 +73,15 @@ class RealViewCard extends GetView {
           width: double.infinity,
           height: imageHeight,
           placeholder: (context, url) => Container(
-            decoration: const BoxDecoration(
-              color: Surface.surfaceVariant,
-            ),
+            height: imageHeight,
+            color: AppSurface.variant,
             child: const Center(
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
           ),
           errorWidget: (context, url, error) => Container(
-            decoration: const BoxDecoration(
-              color: Surface.surfaceVariant,
-            ),
+            height: imageHeight,
+            color: AppSurface.variant,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -99,7 +93,7 @@ class RealViewCard extends GetView {
                 const SizedBox(height: Space.xs),
                 Text(
                   'صورة غير متاحة',
-                  style: Type.metadataStyle(color: Accent.hairline),
+                  style: AppText.metadataStyle(color: Accent.secondary),
                 ),
               ],
             ),
@@ -110,23 +104,20 @@ class RealViewCard extends GetView {
   }
 
   Widget _buildInfoOverlay() {
-    return Positioned(
+    return PositionedDirectional(
       bottom: 0,
-      left: 0,
-      right: 0,
+      start: 0,
+      end: 0,
       child: Container(
-        padding: const EdgeInsetsDirectional.all(Space.sm),
+        padding: const EdgeInsets.all(Space.sm),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
               Colors.transparent,
-              Colors.black.withOpacity(0.62),
+              Colors.black.withValues(alpha: 0.68),
             ],
-          ),
-          borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(Radius.card),
           ),
         ),
         child: Column(
@@ -136,16 +127,15 @@ class RealViewCard extends GetView {
             _buildPriceRow(),
             const SizedBox(height: Space.xxs),
             Text(
-              property.address ?? 'عنوان غير متوفر',
-              style: Type.arabicHeadline(
-                size: Type.cardTitle,
-                color: Colors.white,
-              ),
+              property.address?.isNotEmpty == true
+                  ? property.address!
+                  : 'عنوان غير متوفر',
+              style: AppText.cardTitleStyle(color: Colors.white),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: Space.xxs),
-            _buildCityChip(),
+            _buildCityRow(),
           ],
         ),
       ),
@@ -155,15 +145,11 @@ class RealViewCard extends GetView {
   Widget _buildPriceRow() {
     return Row(
       children: [
-        Expanded(
-          child: _buildSpecsRow(),
-        ),
+        Expanded(child: _buildSpecsRow()),
         const SizedBox(width: Space.xs),
         Text(
           formatPrice(property.price),
-          style: Type.priceStyle(
-            color: Colors.white,
-          ),
+          style: AppText.priceStyle(color: Colors.white),
         ),
       ],
     );
@@ -171,34 +157,42 @@ class RealViewCard extends GetView {
 
   Widget _buildSpecsRow() {
     return Wrap(
-      spacing: Space.xxs,
+      spacing: Space.xs,
       runSpacing: Space.xxs,
       children: [
-        if (property.propertyFor != null && property.propertyFor!.isNotEmpty)
+        if (property.propertyFor?.isNotEmpty == true)
           specChip(
-            icon: Icons.home_max,
+            icon: Icons.sell_outlined,
             label: property.propertyFor!,
+            iconColor: Colors.white70,
+            textColor: Colors.white,
           ),
-        if (property.bedrooms != null && property.bedrooms!.isNotEmpty)
+        if (property.bedrooms?.isNotEmpty == true)
           specChip(
-            icon: Icons.king_bed,
-            label: '${property.bedrooms} غرف نوم',
+            icon: Icons.king_bed_outlined,
+            label: '${property.bedrooms} غرف',
+            iconColor: Colors.white70,
+            textColor: Colors.white,
           ),
-        if (property.bathrooms != null && property.bathrooms!.isNotEmpty)
+        if (property.bathrooms?.isNotEmpty == true)
           specChip(
-            icon: Icons.bathtub,
+            icon: Icons.bathtub_outlined,
             label: '${property.bathrooms} حمام',
+            iconColor: Colors.white70,
+            textColor: Colors.white,
           ),
-        if (property.size != null && property.size!.isNotEmpty)
+        if (property.size?.isNotEmpty == true)
           specChip(
             icon: Icons.aspect_ratio,
-            label: '${property.size} متر',
+            label: formatMetric(property.size, unit: 'م²'),
+            iconColor: Colors.white70,
+            textColor: Colors.white,
           ),
       ],
     );
   }
 
-  Widget _buildCityChip() {
+  Widget _buildCityRow() {
     final city = property.city;
     if (city == null || city.isEmpty) {
       return const SizedBox.shrink();
@@ -207,15 +201,14 @@ class RealViewCard extends GetView {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
-          Icons.location_on,
-          color: Accent.warm,
-          size: 12,
-        ),
+        const Icon(Icons.location_on, color: Accent.warm, size: 12),
         const SizedBox(width: Space.xxs),
-        Text(
-          city,
-          style: Type.metadataStyle(color: Colors.white70),
+        Flexible(
+          child: Text(
+            city,
+            style: AppText.metadataStyle(color: Colors.white70),
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
     );
@@ -227,26 +220,10 @@ class RealViewCard extends GetView {
       return const SizedBox.shrink();
     }
 
-    return Positioned(
+    return PositionedDirectional(
       top: Space.sm,
       start: Space.sm,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.xs,
-          vertical: Space.xxs,
-        ),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.86),
-          borderRadius: BorderRadius.circular(Radius.chip),
-        ),
-        child: Text(
-          type,
-          style: Type.metadataStyle(
-            color: Accent.primary,
-            weight: FontWeight.w600,
-          ),
-        ),
-      ),
+      child: _badge(type),
     );
   }
 
@@ -256,84 +233,55 @@ class RealViewCard extends GetView {
       return const SizedBox.shrink();
     }
 
-    return Positioned(
-      bottom: 58,
+    return PositionedDirectional(
+      bottom: 96,
       start: Space.sm,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.xs,
-          vertical: Space.xxs,
-        ),
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.86),
-          borderRadius: BorderRadius.circular(Radius.chip),
-        ),
-        child: Text(
-          area,
-          style: Type.metadataStyle(
-            color: Accent.primary,
-            weight: FontWeight.w600,
-          ),
+      child: _badge(area),
+    );
+  }
+
+  Widget _badge(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.xs,
+        vertical: Space.xxs,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.9),
+        borderRadius: Radii.chipRadius,
+      ),
+      child: Text(
+        label,
+        style: AppText.metadataStyle(
+          color: Accent.primary,
+          weight: FontWeight.w600,
         ),
       ),
     );
   }
 
   Widget _buildFavoriteChip() {
-    return Positioned(
-      top: Space.sm,
-      end: Space.sm,
-      child: Semantics(
-        button: true,
-        label: property.currentUserId != null && property.currentUserId!.isNotEmpty
-            ? (favoritesController.isFavorite(property.currentUserId!)
-                ? 'إزالة من المفضلة'
-                : 'أضف للمفضلة')
-            : 'المفضلة',
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: Touch.minTarget,
-            minHeight: Touch.minTarget,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: () => _toggleFavorite(),
-              child: Obx(() {
-                final isFav = property.currentUserId != null &&
-                    property.currentUserId!.isNotEmpty &&
-                    favoritesController.isFavorite(property.currentUserId!);
-                return Container(
-                  padding: const EdgeInsets.all(Space.xs),
-                  decoration: BoxDecoration(
-                    color: isFav
-                        ? Accent.warm.withOpacity(0.14)
-                        : Colors.white.withOpacity(0.86),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isFav ? Icons.favorite_rounded : Icons.favorite_outline,
-                    color: isFav ? Accent.warm : Accent.primary,
-                    size: 20,
-                  ),
-                );
-              }),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _toggleFavorite() {
     final userId = property.currentUserId;
-    if (userId == null || userId.isEmpty) return;
+    final canFavorite = userId != null && userId.isNotEmpty;
 
-    final isFav = favoritesController.isFavorite(userId);
-    if (isFav) {
-      favoritesController.removeFromFavorites(property);
-    } else {
-      favoritesController.addToFavorites(property);
-    }
+    return PositionedDirectional(
+      top: Space.xxs,
+      end: Space.xxs,
+      child: Obx(() {
+        final isFav = canFavorite && _favorites.isFavorite(userId);
+        return FavoriteChip(
+          isFavorite: isFav,
+          accessibilityLabel: isFav ? 'إزالة من المفضلة' : 'أضف للمفضلة',
+          onPressed: () {
+            if (!canFavorite) return;
+            if (isFav) {
+              _favorites.removeFromFavorites(property);
+            } else {
+              _favorites.addToFavorites(property);
+            }
+          },
+        );
+      }),
+    );
   }
 }
