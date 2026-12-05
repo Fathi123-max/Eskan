@@ -2,10 +2,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:haider/models/used/drawerItems.dart';
 import 'package:haider/views/screens/google_signin_page.dart';
 
 import '../../controllers/used/draweController.dart';
 import '../../controllers/used/pageViewController.dart';
+import '../../controllers/used/themeControllers.dart';
 import '../../utills/ui_tokens.dart';
 
 /// Drawer widget for app navigation.
@@ -24,16 +26,17 @@ class Drawerwidget extends StatelessWidget {
     final box = GetStorage();
 
     return Drawer(
+      backgroundColor: AppSurface.card,
       child: Column(
         children: [
           _buildHeader(),
           Expanded(
             child: _buildNavigationList(draweController, pageViewController),
           ),
+          _buildThemeToggle(),
           _buildLogoutSection(box),
         ],
       ),
-      color: Surface.card,
     );
   }
 
@@ -42,16 +45,16 @@ class Drawerwidget extends StatelessWidget {
       padding: const EdgeInsets.all(Space.sm),
       child: Column(
         children: [
-          Image(
-            asset: 'assets/images/icon.png',
-            height: 120,
+          Image.asset(
+            'assets/images/icon.png',
+            height: 100,
             width: double.infinity,
             fit: BoxFit.contain,
           ),
           const SizedBox(height: Space.sm),
           Text(
             'إسكان',
-            style: Type.arabicHeadline(size: 22),
+            style: AppText.headline(size: 22),
             textAlign: TextAlign.center,
           ),
         ],
@@ -59,7 +62,10 @@ class Drawerwidget extends StatelessWidget {
     );
   }
 
-  Widget _buildNavigationList(DraweController controller, PageViewController pageController) {
+  Widget _buildNavigationList(
+    DraweController controller,
+    PageViewController pageController,
+  ) {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: Space.xs),
       itemCount: controller.drawerItemsList.length,
@@ -89,14 +95,15 @@ class Drawerwidget extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.symmetric(vertical: 1.0),
       child: Material(
-        color: Colors.transparent,
+        color: isSelected ? Accent.primarySoft.withValues(alpha: 0.45) : null,
+        borderRadius: Radii.chipRadius,
         child: InkWell(
           onTap: onTap,
-          customBorder: const RoundedRectangleBorder(),
+          borderRadius: Radii.chipRadius,
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: Space.sm,
-              vertical: Space.xs,
+              vertical: Space.sm,
             ),
             child: Row(
               children: [
@@ -109,7 +116,7 @@ class Drawerwidget extends StatelessWidget {
                 Expanded(
                   child: Text(
                     item.title,
-                    style: Type.metadataStyle(
+                    style: AppText.metadataStyle(
                       size: 14,
                       weight: isSelected ? FontWeight.w600 : FontWeight.w400,
                       color: isSelected ? Accent.primary : Accent.secondary,
@@ -131,9 +138,51 @@ class Drawerwidget extends StatelessWidget {
     required BuildContext context,
   }) {
     controller.selectedDrawerIndex.value = index;
-    controller.update();
     pageController.pageViewIndex.value = 0;
     Navigator.pop(context);
+  }
+
+  Widget _buildThemeToggle() {
+    final themeController = Get.find<ThemeController>();
+
+    return Obx(() {
+      final isDark = themeController.isDarkTheme;
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => themeController.setDarkMode(!isDark),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.md,
+              vertical: Space.sm,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                  color: Accent.secondary,
+                  size: 22,
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    'الوضع الليلي',
+                    style: AppText.metadataStyle(
+                      size: 14,
+                      color: Accent.secondary,
+                    ),
+                  ),
+                ),
+                Switch(
+                  value: isDark,
+                  onChanged: themeController.setDarkMode,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    });
   }
 
   Widget _buildLogoutSection(GetStorage box) {
@@ -141,18 +190,18 @@ class Drawerwidget extends StatelessWidget {
       margin: const EdgeInsets.all(Space.sm),
       decoration: BoxDecoration(
         color: Accent.primary,
-        borderRadius: BorderRadius.circular(Radius.chip),
+        borderRadius: Radii.chipRadius,
       ),
       child: Material(
         color: Colors.transparent,
+        borderRadius: Radii.chipRadius,
         child: InkWell(
           onTap: () => _handleLogout(box),
-          customBrightness: Brightness.light,
+          borderRadius: Radii.chipRadius,
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              vertical: Space.xs,
-            ),
+            padding: const EdgeInsets.symmetric(vertical: Space.sm),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Icon(
                   Icons.logout_outlined,
@@ -162,7 +211,8 @@ class Drawerwidget extends StatelessWidget {
                 const SizedBox(width: Space.xs),
                 Text(
                   'logout'.tr,
-                  style: Type.metadataStyle(
+                  style: AppText.metadataStyle(
+                    size: 14,
                     color: Colors.white,
                     weight: FontWeight.w600,
                   ),
@@ -178,7 +228,8 @@ class Drawerwidget extends StatelessWidget {
   Future<void> _handleLogout(GetStorage box) async {
     box.remove('name');
     box.remove('phone');
+    box.remove('userId');
     await FirebaseAuth.instance.signOut();
-    Get.offAll(() => const GoogleLoginScreen());
+    Get.offAll(() => GoogleLoginScreen());
   }
 }

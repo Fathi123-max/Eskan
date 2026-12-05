@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 
 import '../controllers/used/addpropertyController.dart';
 import '../controllers/used/catogryconroller.dart';
@@ -13,23 +14,35 @@ import '../controllers/used/search_controller.dart';
 import '../controllers/used/themeControllers.dart';
 
 /// Centralized bindings for all app controllers.
-/// Register once here and use Get.find() everywhere else.
+///
+/// Register once here and use `Get.find()` everywhere else. Registration is
+/// idempotent so a re-run of the bindings never throws.
 class AppBindings extends Bindings {
+  /// Creates the app binding set.
+  AppBindings();
   @override
   void dependencies() {
-    // Singletons that live for the entire app lifetime
-    Get.put(ThemeController(), permanent: true);
-    Get.put(FavoritesController(), permanent: true);
+    _putIfMissing(() => ThemeController(), permanent: true);
+    _putIfMissing(() => FavoritesController(), permanent: true);
 
-    // Controllers that may be accessed from multiple places
-    Get.put(RentAndRentOutController(), fenix: true);
-    Get.put(GetSellAndBuyPropertyController(), fenix: true);
-    Get.put(CityController(), fenix: true);
-    Get.put(CategoryController(), fenix: true);
-    Get.put(DraweController(), fenix: true);
-    Get.put(PageViewController(), fenix: true);
-    Get.put(CurrentUserInfoController(), fenix: true);
-    Get.put(AddPropertyController(), fenix: true);
-    Get.put(SearchControllerCustom(), fenix: true);
+    // Controllers that may be accessed from multiple places.
+    _putIfMissing(() => RentAndRentOutController());
+    _putIfMissing(() => GetSellAndBuyPropertyController());
+    _putIfMissing(() => CityController());
+    _putIfMissing(() => CategoryController());
+    _putIfMissing(() => DraweController());
+    _putIfMissing(() => PageViewController());
+    _putIfMissing(() => CurrentUserInfoController());
+    _putIfMissing(() => AddPropertyController());
+    _putIfMissing(() => SearchControllerCustom());
+  }
+
+  void _putIfMissing<T>(T Function() builder, {bool permanent = false}) {
+    if (!Get.isRegistered<T>()) {
+      Get.put<T>(builder(), permanent: permanent);
+    }
   }
 }
+
+/// Convenience accessor used across the UI.
+GetStorage get storage => GetStorage();

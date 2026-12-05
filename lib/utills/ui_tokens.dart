@@ -1,21 +1,21 @@
 /// Visual tokens for the Eskan UI refresh.
 ///
 /// These are the knobs the rest of the refreshed UI reads from so the app
-/// stays consistent: color accents, text styles, spacing, radii, and a little
-/// motion guidance. Keep this file as the place to change the look, not the
-/// individual widgets.
+/// stays consistent: accents, surfaces, a small Arabic-first type scale,
+/// spacing, radii and touch targets.
 ///
-/// The existing `themes.dart` already defines a full Material 3 color scheme
-/// for light and dark mode. This file is not a replacement for it — it is the
-/// smaller, more opinionated layer the refreshed components use for things the
-/// theme does not already express well (Arabic headline scale, spec/number
-/// styles, card rhythm, touch targets, reduced-motion handling).
+/// `themes.dart` still owns the full Material 3 color scheme. This file is the
+/// smaller, more opinionated layer used by the refreshed components.
+///
+/// Names are deliberately prefixed (`AppSurface`, `AppText`) so they never
+/// shadow `dart:core` or `flutter/material` classes such as `Type`,
+/// `Radius` or `Surface`.
+library;
 
 import 'package:flutter/material.dart';
 
 /// Brand accent used for the one memorable place (price, selected state,
-/// primary interactive moments). Kept honest and restrained rather than
-/// decorative.
+/// primary interactive moments). Kept honest and restrained.
 abstract final class Accent {
   /// Primary brand accent.
   static const Color primary = Color(0xFF00658D);
@@ -23,8 +23,11 @@ abstract final class Accent {
   /// Softer accent tint for surfaces/selected states.
   static const Color primarySoft = Color(0xFFC6E7FF);
 
+  /// Neutral secondary used for unselected labels and body copy.
+  static const Color secondary = Color(0xFF4F616E);
+
   /// Warm neutral used sparingly for emphasis that should not feel like the
-  /// brand (price highlight, active chips).
+  /// brand (price highlight, favorite state).
   static const Color warm = Color(0xFFE8743B);
 
   /// Neutral grey scale anchor for borders and dividers.
@@ -32,7 +35,7 @@ abstract final class Accent {
 }
 
 /// Surface tokens.
-abstract final class Surface {
+abstract final class AppSurface {
   /// Light-mode background.
   static const Color background = Color(0xFFFCFCFF);
 
@@ -40,15 +43,14 @@ abstract final class Surface {
   static const Color card = Color(0xFFFFFFFF);
 
   /// Slightly deeper surface for contrast without a hard shadow on every card.
-  static const Color surfaceVariant = Color(0xFFF3F5F8);
+  static const Color variant = Color(0xFFF3F5F8);
 }
 
 /// Type scale for the refreshed Arabic-first UI.
 ///
-/// Arabic is the primary locale, so the Arabic headline sizes and line heights
-/// are chosen for Arabic readability. There is no artificial letter-spacing on
-/// Arabic labels (a common tell of an English layout poured into Arabic).
-abstract final class Type {
+/// Arabic is the primary locale, so sizes and line heights are chosen for
+/// Arabic readability and no artificial letter-spacing is applied.
+abstract final class AppText {
   /// Largest display/headline size used for the hero line on home.
   static const double headlineLarge = 26.0;
 
@@ -65,7 +67,7 @@ abstract final class Type {
   static const double price = 16.0;
 
   /// Arabic headline style.
-  static TextStyle arabicHeadline({
+  static TextStyle headline({
     double size = headlineLarge,
     FontWeight weight = FontWeight.w700,
     Color? color,
@@ -75,7 +77,6 @@ abstract final class Type {
       fontWeight: weight,
       color: color,
       height: 1.25,
-      // No letter-spacing on Arabic labels.
       letterSpacing: 0,
     );
   }
@@ -93,7 +94,20 @@ abstract final class Type {
     );
   }
 
-  /// Price style. Numbers should stay tabular so prices/scrolls line up.
+  /// Card title style.
+  static TextStyle cardTitleStyle({
+    Color? color,
+    FontWeight weight = FontWeight.w700,
+  }) {
+    return TextStyle(
+      fontSize: cardTitle,
+      fontWeight: weight,
+      height: 1.3,
+      color: color,
+    );
+  }
+
+  /// Price style.
   static TextStyle priceStyle({
     double size = price,
     FontWeight weight = FontWeight.w700,
@@ -104,12 +118,11 @@ abstract final class Type {
       fontWeight: weight,
       color: color,
       height: 1.2,
-      // Tabular nums for price-like columns.
-      fontVariations: const [],
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
   }
 
-  /// Metadata style for city, area, spec chips.
+  /// Metadata style for city, area and spec chips.
   static TextStyle metadataStyle({
     double size = metadata,
     FontWeight weight = FontWeight.w500,
@@ -124,8 +137,7 @@ abstract final class Type {
   }
 }
 
-/// Spacing rhythm. Pick from this scale rather than inventing a new padding
-/// on every widget.
+/// Spacing rhythm. Pick from this scale rather than inventing new padding.
 abstract final class Space {
   static const double xxs = 4.0;
   static const double xs = 8.0;
@@ -137,15 +149,24 @@ abstract final class Space {
 }
 
 /// Radii reused by the refreshed components.
-abstract final class Radius {
+abstract final class Radii {
   /// Card radius.
   static const double card = 16.0;
 
   /// Small chip/badge radius.
   static const double chip = 8.0;
 
-  /// Rounded full for circular hit targets.
-  static const double circle = 999.0;
+  /// Fully rounded (pill) radius.
+  static const double pill = 999.0;
+
+  /// Card [BorderRadius].
+  static const BorderRadius cardRadius = BorderRadius.all(Radius.circular(card));
+
+  /// Chip [BorderRadius].
+  static const BorderRadius chipRadius = BorderRadius.all(Radius.circular(chip));
+
+  /// Pill [BorderRadius].
+  static const BorderRadius pillRadius = BorderRadius.all(Radius.circular(pill));
 }
 
 /// A minimum comfortable touch target for primary mobile actions.
@@ -159,11 +180,6 @@ abstract final class Touch {
 abstract final class Motion {
   /// Whether the current context asks for reduced motion.
   static bool prefersReducedMotion(BuildContext context) {
-    final accessibility = MediaQuery.accessibilityFeaturesOf(context);
-    return accessibility.any((feature) => feature is AccessibilityFeatures
-        ? feature.displaysFeatures.any(
-            (f) => f is DisplayFeatures && f.supportsReduceMotion == true,
-          )
-        ?? false);
+    return MediaQuery.maybeOf(context)?.disableAnimations ?? false;
   }
 }

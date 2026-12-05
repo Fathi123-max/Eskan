@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'package:haider/models/used/propertyModel.dart';
 import 'package:haider/services/PropertyServices.dart';
@@ -11,27 +12,25 @@ class RentAndRentOutController extends GetxController {
   var isLoading = false.obs;
   var value = true.obs;
 
-  getRentOutProprtyOfCurrentUser() async {
+  Future<void> getRentOutProprtyOfCurrentUser() async {
     isLoading(true);
     var newList = await firestoreService.getCurrentUserPropertyForRentOut();
     currentUserRentOutlist.value = newList;
     isLoading(false);
   }
 
-  getAllRentProperty() async {
+  Future<void> getAllRentProperty() async {
     isLoading(true);
     var newList = await firestoreService.getAllRentList();
     allRentList.value = newList;
-    print(allRentList.value);
-    print("******************************");
     isLoading(false);
   }
 
-  getAllRentPropertyFirestorePagnation() {
+  Query<Map<String, dynamic>> getAllRentPropertyFirestorePagnation() {
     return firestoreService.firestorePagnation();
   }
 
-  getAllRentPropertyByCategory(String search) async {
+  Future<void> getAllRentPropertyByCategory(String search) async {
     isLoading(true);
     var categoryList =
         await firestoreService.getAllRentListByCategory(category: search);
@@ -45,8 +44,6 @@ class RentAndRentOutController extends GetxController {
     super.onInit();
     getRentOutProprtyOfCurrentUser();
     getAllRentProperty();
-    getAllRentPropertyFirestorePagnation();
-    print("-----------------------");
   }
   // @override
   // void refresh() {

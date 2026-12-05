@@ -32,7 +32,7 @@ class UserProperties extends StatelessWidget {
           child: Material(
               type: MaterialType.transparency,
               child: SearchButton(
-                icon: FontAwesomeIcons.house,
+                icon: Icons.home_outlined,
                 text: "أضف عقار",
                 onTap: () {
                   box.read('name') == null

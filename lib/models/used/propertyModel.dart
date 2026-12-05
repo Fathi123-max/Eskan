@@ -26,66 +26,64 @@ extension PropertyForExtension on PropertyFor {
 /// Used for both rental and sale properties.
 class PropertyModel {
   /// Owner's display name
-  final String? username;
+  String? username;
 
   /// Owner's phone number
-  final String? usernumber;
+  String? usernumber;
 
   /// Listing date/time
-  final String? date;
+  String? date;
 
   /// Property action status (e.g., 'active', 'sold', 'rented')
-  final String? action;
+  String? action;
 
   /// Firestore document ID
-  final String? docId;
+  String? docId;
 
   /// Current user ID (Firebase Auth UID)
-  final String? currentUserId;
+  String? currentUserId;
 
   /// Property category/type (e.g., 'Apartment', 'Villa')
-  final String? propertyType;
+  String? propertyType;
 
   /// Whether the property is for sale or rent
-  final String? propertyFor;
+  String? propertyFor;
 
   /// City name
-  final String? city;
+  String? city;
 
   /// Area/neighborhood name
-  final String? area;
+  String? area;
 
   /// Full address
-  final String? address;
+  String? address;
 
   /// Size in square meters
-  final String? size;
+  String? size;
 
   /// Number of bedrooms
-  final String? bedrooms;
+  String? bedrooms;
 
   /// Number of bathrooms
-  final String? bathrooms;
+  String? bathrooms;
 
   /// Number of kitchens
-  final String? kitchen;
+  String? kitchen;
 
   /// Property description
-  final String? descr;
+  String? descr;
 
   /// Price in currency units (EGP)
-  final String? price;
+  String? price;
 
   /// List of image URLs
-  final List<String>? images;
-
-  /// Returns the first image URL if available, otherwise null.
-  /// Use this everywhere instead of [images]![0] to avoid crashes.
-  String? get firstImageUrl =>
-      images?.isNotEmpty == true ? images!.first : null;
+  List<String>? images;
 
   /// Creates a [PropertyModel] instance.
-  const PropertyModel({
+  ///
+  /// Fields are mutable on purpose: the add-property form fills the model in
+  /// place from each field's `onSaved` callback.
+  PropertyModel({
     this.username,
     this.usernumber,
     this.date,
@@ -105,6 +103,11 @@ class PropertyModel {
     this.price,
     this.images,
   });
+
+  /// Returns the first image URL if available, otherwise null.
+  /// Use this everywhere instead of [images]![0] to avoid crashes.
+  String? get firstImageUrl =>
+      images?.isNotEmpty == true ? images!.first : null;
 
   /// Creates a copy of this model with optional new values.
   PropertyModel copyWith({
@@ -207,15 +210,9 @@ class PropertyModel {
   /// Returns a string representation of this model for debugging.
   @override
   String toString() {
-    return 'PropertyModel(
-      username: $username,
-      city: $city,
-      area: $area,
-      address: $address,
-      propertyFor: $propertyFor,
-      price: $price,
-      images: ${images?.length ?? 0} images
-    )';
+    return 'PropertyModel(username: $username, city: $city, area: $area, '
+        'address: $address, propertyFor: $propertyFor, price: $price, '
+        'images: ${images?.length ?? 0})';
   }
 
   /// Equality comparison based on all properties.

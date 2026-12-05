@@ -20,47 +20,40 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   late final PageViewController pageViewController;
-  late final DraweController draweController;
-  late final RxInt selectedIndex;
+  final RxInt selectedIndex = 0.obs;
 
   @override
   void initState() {
     super.initState();
     pageViewController = Get.find();
-    draweController = Get.find();
-    selectedIndex = 0.obs;
+    selectedIndex.value = pageViewController.pageViewIndex.value;
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Scaffold(
-          body: _buildBody(constraints.maxWidth),
-          bottomNavigationBar: _buildBottomNavigationBar(),
-        );
-      },
-    );
-  }
-
-  Widget _buildBody(double maxWidth) {
-    return PageView(
-      controller: pageViewController.pageController.value,
-      onPageChanged: _onPageChanged,
-      children: pageViewController.pageViewItems,
+    return Scaffold(
+      body: PageView(
+        controller: pageViewController.pageController.value,
+        onPageChanged: _onPageChanged,
+        children: pageViewController.pageViewItems,
+      ),
+      bottomNavigationBar: _buildBottomNavigationBar(),
     );
   }
 
   Widget _buildBottomNavigationBar() {
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: Surface.card,
+        color: AppSurface.card,
         border: Border(
           top: BorderSide(color: Accent.hairline, width: 1),
         ),
       ),
-      child: Obx(() => BottomNavigationBar(
-            type: BottomNavigationBarType.shifting,
+      child: SafeArea(
+        top: false,
+        child: Obx(
+          () => BottomNavigationBar(
+            type: BottomNavigationBarType.fixed,
             currentIndex: selectedIndex.value,
             onTap: _onTabTapped,
             items: const [
@@ -81,18 +74,23 @@ class _HomeState extends State<Home> {
               ),
             ],
             backgroundColor: Colors.transparent,
+            elevation: 0,
             selectedItemColor: Accent.primary,
             unselectedItemColor: Accent.secondary,
-          )),
+          ),
+        ),
+      ),
     );
   }
 
   void _onPageChanged(int index) {
     selectedIndex.value = index;
+    pageViewController.pageViewIndex.value = index;
   }
 
   void _onTabTapped(int index) {
     selectedIndex.value = index;
+    pageViewController.pageViewIndex.value = index;
     pageViewController.pageController.value.jumpToPage(index);
   }
 }

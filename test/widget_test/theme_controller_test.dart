@@ -1,19 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
-import 'package:get_storage/get_storage.dart';
 import 'package:haider/controllers/used/themeControllers.dart';
 
 void main() {
-  setUp(() async {
-    await GetStorage.init();
-  });
-
-  tearDown(() {
-    Get.reset();
-  });
+  tearDown(Get.reset);
 
   group('ThemeController', () {
-    test('initial state is light theme', () {
+    test('starts in light mode', () {
       final controller = ThemeController();
 
       expect(controller.isDarkTheme, isFalse);
@@ -36,24 +29,24 @@ void main() {
       expect(controller.isDarkTheme, isFalse);
     });
 
-    test('toggleTheme persists to storage', () {
+    test('setDarkMode applies the requested value', () {
       final controller = ThemeController();
 
-      controller.toggleTheme();
-      final storedValue = GetStorage().read('isDarkTheme');
+      controller.setDarkMode(true);
+      expect(controller.isDarkTheme, isTrue);
 
-      expect(storedValue, isTrue);
+      controller.setDarkMode(false);
+      expect(controller.isDarkTheme, isFalse);
     });
 
-    test('toggleTheme multiple times persists correctly', () {
+    test('notifies listeners when the theme changes', () {
       final controller = ThemeController();
+      var notifications = 0;
 
+      controller.addListener(() => notifications++);
       controller.toggleTheme();
-      controller.toggleTheme();
 
-      final storedValue = GetStorage().read('isDarkTheme');
-
-      expect(storedValue, isFalse);
+      expect(notifications, 1);
     });
   });
 }

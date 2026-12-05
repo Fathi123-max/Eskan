@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:haider/models/used/cityModel.dart';
 import 'package:haider/models/used/propertyModel.dart';
 
@@ -8,14 +9,14 @@ import '../models/used/catogrymodel.dart';
 
 class PropertyServices {
   final box = GetStorage();
-  CollectionReference property =
+  CollectionReference<Map<String, dynamic>> property =
       FirebaseFirestore.instance.collection('property');
 
   /// Add property to Firestore with a proper auto-generated document ID.
   /// Returns the document ID on success, or an error message on failure.
   Future<String> addproprtyToDatabase(
     PropertyModel propertyModel,
-    List images,
+    List<XFile> images,
   ) async {
     // Validate required fields before uploading
     if (images.isEmpty) {
@@ -74,19 +75,17 @@ class PropertyServices {
 
     for (int i = 0; i < images.length; i++) {
       try {
-        final asset = images[i];
-        final byteData = await asset.getByteData(quality: 20);
-        if (byteData == null) {
-          print('Warning: Could not get byte data for image $i, skipping');
+        final bytes = await images[i].readAsBytes();
+        if (bytes.isEmpty) {
+          print('Warning: image $i had no data, skipping');
           continue;
         }
         final fileName =
-            'RealState/${DateTime.now().millisecondsSinceEpoch}_$i';
-        final firebaseStorageRef = FirebaseStorage.instance.ref().child(fileName);
+            'RealState/${DateTime.now().millisecondsSinceEpoch}_$i.jpg';
+        final firebaseStorageRef =
+            FirebaseStorage.instance.ref().child(fileName);
 
-        await firebaseStorageRef.putData(
-          byteData.buffer.asUint8List(),
-        );
+        await firebaseStorageRef.putData(bytes);
 
         final url = await firebaseStorageRef.getDownloadURL();
         imageUrls.add(url);
@@ -173,7 +172,12 @@ class PropertyServices {
   }
 
   /// Get the base query for pagination (used by FirestoreListView)
-  Query get propertyQuery => property;
+  Query<Map<String, dynamic>> get propertyQuery => property;
+
+  /// Query used by the home screen's "recently added" FirestoreListView.
+  Query<Map<String, dynamic>> firestorePagnation({int limit = 10}) {
+    return property.limit(limit);
+  }
 
   /// Get recent properties for rent with consistent pagination
   Future<List<PropertyModel>> getAllRentList({int limit = 20}) async {
@@ -231,7 +235,7 @@ class PropertyServices {
   }
 
   /// Delete a property and its images from storage
-  Future<String> deleteProperty(String docId, List images) async {
+  Future<String> deleteProperty(String docId, List<String> images) async {
     if (docId.isEmpty) {
       return 'Invalid document ID';
     }
@@ -338,7 +342,8 @@ class PropertyServices {
     int? priceTo,
     int limit = 50,
   }) async {
-    Query query = property.where('propertyFor', isEqualTo: propertyFor);
+    Query<Map<String, dynamic>> query =
+        property.where('propertyFor', isEqualTo: propertyFor);
 
     // Add city filter if provided
     if (cityName != null && cityName.isNotEmpty) {

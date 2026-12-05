@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:intl/intl.dart';
 
 import 'ui_tokens.dart';
@@ -7,17 +6,17 @@ import 'ui_tokens.dart';
 /// Small UI helpers used by the refreshed components.
 ///
 /// These are intentionally boring: formatting, directional padding, and a
-/// couple of shared widget builders. The point is to stop repeating the same
-/// choices in every card and state widget.
+/// couple of shared widget builders, so the same choices are not repeated in
+/// every card and state widget.
 
-/// Returns a padding that respects RTL direction for horizontal spacing.
+/// Returns padding that respects RTL for horizontal spacing.
 EdgeInsetsDirectional paddingDirectional({
   double start = Space.xs,
   double end = Space.xs,
   double top = 0,
   double bottom = 0,
 }) {
-  return EdgeInsetsDirectional(
+  return EdgeInsetsDirectional.only(
     start: start,
     end: end,
     top: top,
@@ -27,16 +26,15 @@ EdgeInsetsDirectional paddingDirectional({
 
 /// A fade wrapper that respects the platform reduced-motion setting.
 ///
-/// Used only for the few deliberate entrances we keep in the refreshed UI.
 /// If the platform asks for reduced motion, the child is shown immediately.
 Widget reducedMotionFade({
   required Widget child,
   required BuildContext context,
   Duration duration = const Duration(milliseconds: 350),
-  required bool show,
+  bool show = true,
 }) {
-  if (show && Motion.prefersReducedMotion(context)) {
-    return child;
+  if (Motion.prefersReducedMotion(context)) {
+    return show ? child : const SizedBox.shrink();
   }
   return AnimatedOpacity(
     duration: duration,
@@ -46,15 +44,16 @@ Widget reducedMotionFade({
   );
 }
 
-/// Format a numeric price value as an Arabic-locale price string.
+/// Formats a numeric price value as an Arabic-locale price string.
 ///
 /// Keeps the price readable and consistent across cards and detail screens.
 String formatPrice(String? value) {
-  if (value == null || value.trim().isEmpty) {
+  final trimmed = value?.trim() ?? '';
+  if (trimmed.isEmpty) {
     return '-';
   }
-  final trimmed = value.trim();
-  final numeric = int.tryParse(trimmed) ?? double.tryParse(trimmed);
+  final numeric = int.tryParse(trimmed)?.toDouble() ??
+      double.tryParse(trimmed);
   if (numeric == null) {
     return trimmed;
   }
@@ -65,50 +64,45 @@ String formatPrice(String? value) {
   ).format(numeric);
 }
 
-/// Format a size/area value with an Arabic metric unit.
+/// Formats a size/area value with an Arabic metric unit.
 String formatMetric(String? value, {String unit = 'م²'}) {
-  if (value == null || value.trim().isEmpty) {
+  final trimmed = value?.trim() ?? '';
+  if (trimmed.isEmpty) {
     return '-';
   }
-  final trimmed = value.trim();
-  if (trimmed.contains(RegExp(r'[-+]?\d'))) {
-    final numeric = double.tryParse(trimmed);
-    if (numeric != null) {
-      return '${formatNumber(numeric)} $unit';
-    }
+  final numeric = double.tryParse(trimmed);
+  if (numeric != null) {
+    return '${formatNumber(numeric)} $unit';
   }
   return '$trimmed $unit';
 }
 
-/// Format a plain number for Arabic-locale display (tabular when possible).
+/// Formats a plain number for Arabic-locale display.
 String formatNumber(double value) {
   return NumberFormat.decimalPatternDigits(locale: 'ar_EG', decimalDigits: 0)
       .format(value);
 }
 
-/// Build a spec chip row item for a property card.
+/// Builds a spec chip row item for a property card.
 ///
 /// Keeps the spec label style and spacing consistent across cards.
 Widget specChip({
   required IconData icon,
   required String label,
-  Color? iconColor,
+  Color iconColor = Accent.primary,
   Color? labelColor,
+  Color? textColor,
 }) {
+  final tint = textColor ?? labelColor ?? iconColor;
   return Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(
-        icon,
-        color: iconColor ?? Accent.primary,
-        size: 14,
-      ),
+      Icon(icon, color: iconColor, size: 14),
       const SizedBox(width: Space.xxs),
       Text(
         label,
-        style: Type.metadataStyle(
-          color: labelColor ?? Accent.primary,
-        ),
+        style: AppText.metadataStyle(color: tint),
+        overflow: TextOverflow.ellipsis,
       ),
     ],
   );
@@ -143,21 +137,24 @@ class FavoriteChip extends StatelessWidget {
         ),
         child: Material(
           color: Colors.transparent,
+          borderRadius: BorderRadius.circular(Radii.pill),
           child: InkWell(
             onTap: onPressed,
-            customBrightness: Brightness.light,
-            child: Container(
-              padding: const EdgeInsets.all(Space.xs),
-              decoration: BoxDecoration(
-                color: isFavorite
-                    ? Accent.warm.withOpacity(0.14)
-                    : Colors.white.withOpacity(0.86),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isFavorite ? Icons.favorite_rounded : Icons.favorite_outline,
-                color: isFavorite ? Accent.warm : Accent.primary,
-                size: 20,
+            customBorder: const CircleBorder(),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.all(Space.xs),
+                decoration: BoxDecoration(
+                  color: isFavorite
+                      ? Accent.warm.withValues(alpha: 0.14)
+                      : Colors.white.withValues(alpha: 0.86),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  isFavorite ? Icons.favorite_rounded : Icons.favorite_outline,
+                  color: isFavorite ? Accent.warm : Accent.primary,
+                  size: 20,
+                ),
               ),
             ),
           ),
@@ -171,8 +168,10 @@ class FavoriteChip extends StatelessWidget {
 class HairlineDivider extends StatelessWidget {
   final EdgeInsetsDirectional padding;
 
-  const HairlineDivider({super.key, EdgeInsetsDirectional? padding})
-      : padding = padding ?? const EdgeInsetsDirectional.only(top: Space.xxs));
+  const HairlineDivider({
+    super.key,
+    this.padding = const EdgeInsetsDirectional.only(top: Space.xxs),
+  });
 
   @override
   Widget build(BuildContext context) {

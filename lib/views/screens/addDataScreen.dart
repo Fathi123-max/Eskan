@@ -9,7 +9,9 @@ import 'package:haider/controllers/used/rentAndRentOutController.dart';
 import 'package:haider/utills/customColors.dart';
 import 'package:haider/utills/customToast.dart';
 import 'package:haider/views/screens/screen_added_page.dart';
-import 'package:multi_image_picker/multi_image_picker.dart';
+import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
 import '../../controllers/used/citycontroller.dart';
 import '../../utills/app_bindings.dart';
 
@@ -697,16 +699,33 @@ class AddDataScreen extends StatelessWidget {
                             crossAxisCount: 2,
                             children: List.generate(
                                 controller.images.value.length, (index) {
-                              Asset asset = controller.images.value[index];
-                              print(asset.getByteData(quality: 30));
+                              final XFile image =
+                                  controller.images.value[index];
                               return Padding(
                                 padding: const EdgeInsets.all(2.0),
                                 child: Card(
                                   clipBehavior: Clip.antiAlias,
-                                  child: AssetThumb(
-                                    asset: asset,
-                                    width: 300,
-                                    height: 300,
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      Image.file(
+                                        File(image.path),
+                                        fit: BoxFit.cover,
+                                      ),
+                                      Align(
+                                        alignment: AlignmentDirectional.topEnd,
+                                        child: IconButton(
+                                          tooltip: 'إزالة الصورة',
+                                          icon: const Icon(
+                                            Icons.close,
+                                            color: Colors.white,
+                                            size: 18,
+                                          ),
+                                          onPressed: () => controller
+                                              .removeImage(image),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               );

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:haider/utills/ui_tokens.dart';
 import 'package:haider/views/compunants/fab.dart';
 
 void main() {
   group('SearchButton', () {
-    testWidgets('renders button with text and icon', (WidgetTester tester) async {
+    testWidgets('renders its text and icon', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -19,17 +20,16 @@ void main() {
 
       expect(find.text('اختبار'), findsOneWidget);
       expect(find.byIcon(Icons.search), findsOneWidget);
-      expect(find.byType(GestureDetector), findsOneWidget);
     });
 
-    testWidgets('calls onTap when tapped', (WidgetTester tester) async {
-      bool tapped = false;
+    testWidgets('calls onTap when tapped', (tester) async {
+      var tapped = false;
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SearchButton(
-              text: 'Search',
+              text: 'بحث',
               icon: Icons.search,
               onTap: () => tapped = true,
             ),
@@ -37,64 +37,58 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(GestureDetector));
+      await tester.tap(find.byType(InkWell).first);
+      await tester.pump();
+
       expect(tapped, isTrue);
     });
 
-    testWidgets('has correct dimensions', (WidgetTester tester) async {
+    testWidgets('meets the minimum touch target height', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SearchButton(
-              text: 'Search',
-              icon: Icons.search,
-              onTap: () {},
-            ),
+            body: SearchButton(text: 'بحث', onTap: () {}),
           ),
         ),
       );
 
-      final container = tester.widget<Container>(find.byType(Container));
-      expect(container.constraints?.maxHeight, 50);
-      expect(container.constraints?.maxWidth, 150);
+      final size = tester.getSize(find.byType(SearchButton));
+      expect(size.height >= Touch.minTarget, isTrue);
     });
 
-    testWidgets('has white background with rounded corners', (WidgetTester tester) async {
+    testWidgets('uses the brand accent for the label', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: SearchButton(
-              text: 'Search',
-              icon: Icons.search,
-              onTap: () {},
-            ),
+            body: SearchButton(text: 'بحث', onTap: () {}),
           ),
         ),
       );
 
-      final decoration = tester.widget<Container>(find.byType(Container)).decoration
-          as BoxDecoration;
-      expect(decoration.borderRadius, BorderRadius.circular(30));
+      final text = tester.widget<Text>(find.text('بحث'));
+      expect(text.style?.color, Accent.primary);
     });
 
-    testWidgets('icon and text have blue color', (WidgetTester tester) async {
+    testWidgets('exposes an accessible label', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SearchButton(
-              text: 'Search',
-              icon: Icons.search,
+              text: 'بحث',
+              semanticsLabel: 'بحث عن عقارات',
               onTap: () {},
             ),
           ),
         ),
       );
 
-      final icon = tester.widget<Icon>(find.byIcon(Icons.search));
-      expect(icon.color, Colors.blue);
-
-      final text = tester.widget<Text>(find.text('Search'));
-      expect(text.style?.color, Colors.blue);
+      final semantics = tester.widgetList<Semantics>(
+        find.byType(Semantics),
+      );
+      expect(
+        semantics.any((node) => node.properties.label == 'بحث عن عقارات'),
+        isTrue,
+      );
     });
   });
 }

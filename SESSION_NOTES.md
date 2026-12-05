@@ -1,49 +1,102 @@
 # Session notes
 
-Scope
-- Refresh the Eskan real-estate UI/UX against a concrete direction without adding new features, routing layers, or state-management layers.
-- Keep GetX; do not introduce go_router, repository pattern, Provider/Bloc.
-- No external UI component library taking ownership of the code; keep components editable in-project.
-- No new product features or screens in this pass.
+Two passes have happened on this repo: a UI/UX refresh, then a full repair pass
+where the project was actually compiled, analyzed and tested with a real Flutter
+SDK. Read this file first if you are picking the project up.
 
-Decision
-- Kept the existing brand accent family (`#00658D` blue) and made everything around it calmer instead of doing a full brand reset.
-- Put the refreshed look behind a small token layer (`lib/utills/ui_tokens.dart`) plus shared helpers (`lib/utills/ui_helpers.dart`) so card, search, drawer, and list states stay consistent.
-- Refreshed the highest-leverage surfaces first: property card, search affordance, image viewer, home screen, drawer, bottom navigation, search screen, search results.
-- Wrote the design direction to `DESIGN_DIRECTION.md` before changing code.
+---
 
-What changed in this session
-- New files:
-  - `lib/utills/ui_tokens.dart`
-  - `lib/utills/ui_helpers.dart`
-  - `lib/routes.dart`
-  - `DESIGN_DIRECTION.md`
-  - `IMPLEMENTATION_SUMMARY.md`
-- Refreshed files:
-  - `lib/views/compunants/rentviewcard.dart`
-  - `lib/views/compunants/fab.dart`
-  - `lib/views/compunants/image_components.dart`
-  - `lib/views/used/home_page.dart`
-  - `lib/views/used/drawer.dart`
-  - `lib/views/screens/homeView.dart`
-  - `lib/views/screens/avancedSearchPage.dart`
-  - `lib/views/screens/search_results.dart`
-  - `lib/main.dart`
-  - `pubspec.yaml` (added `intl`)
-- Cleanup:
-  - Removed the failed Flutter install script and log that were created during this session.
+## 1. Repair pass (most recent)
 
-Verification
-- Verified by reading files only.
-- Did this run Flutter here? No. No Flutter SDK is available in this workspace, so `flutter pub get`, `dart analyze`, and `flutter test` were not run here.
-- The `intl` dependency was added in `pubspec.yaml` for the Arabic price/number formatting in `ui_helpers.dart`.
+The refresh that had been committed earlier **did not compile**. It was written
+without a working Flutter toolchain, so it looked plausible but the app could not
+build. This pass set up Flutter 3.50.2 (Dart 3.14.2), made the project build,
+and re-verified everything.
 
-Still blocked
-- No Flutter SDK here, so the new token/helpers/widget code has not been compiled, analyzed, or widget-tested in this workspace.
-- `lib/firebase_options.dart` still has placeholder Firebase config; a real run needs real values.
-- A dev build/visual check has not been done here.
+### Root causes found and fixed
 
-Recommended next steps
-- Run `flutter pub get`, `dart analyze`, and the existing widget tests in a Flutter-enabled environment, then fix any issues from the new token layer and refreshed widgets.
-- Build and visually check the refreshed property card, search affordance, home loading/empty states, drawer, bottom navigation, search screen, search results, and full-screen image viewer.
-- If a stronger brand reset is wanted, revisit the accent decision in `DESIGN_DIRECTION.md`; otherwise tune the tokens in `lib/utills/ui_tokens.dart`.
+| Problem | Effect | Fix |
+| --- | --- | --- |
+| `pubspec.yaml` renamed the package to `eskan` while all 65 files import `package:haider/...` | every import failed to resolve | package name restored to `haider` |
+| ~15 dependencies deleted from `pubspec.yaml` (image picker, chat, markdown, xlider, firebase_ui_firestore, …) | hundreds of "target of URI doesn't exist" errors | dependency list restored and grouped |
+| `get: ^5.0.0-release-candidate-4` does not compile on current Flutter (removed `CupertinoRouteTransitionMixin` API, non-constant pattern) | `GetMaterialApp` would not compile at all | moved to stable `get: ^4.6.6` |
+| GetX 5 RC dropped `fenix`, `initialBinding`, `defaultLocale` | build errors in `main.dart` / bindings | bindings registered explicitly and idempotently |
+| `PropertyModel` fields were made `final` while the add-listing form assigns them in `onSaved` | 15+ "can't be used as a setter" errors | fields mutable again, constructor non-const |
+| `ui_tokens.dart` declared classes named `Radius`, `Type`, `Surface` | shadowed Flutter / `dart:core` types, `Radius.circular` broke in every importing file | renamed to `Radii`, `AppText`, `AppSurface` |
+| `Motion.prefersReducedMotion` used a non-existent `MediaQuery.accessibilityFeaturesOf` | compile error | uses `MediaQuery.maybeOf(context)?.disableAnimations` |
+| `ui_helpers.dart` `HairlineDivider` had a stray `)`, `InkWell.customBrightness` doesn't exist | compile errors | rewritten |
+| `routes.dart` had an invalid function signature and returned `Page` instead of `Route` | file did not parse | rewritten with a working `onGenerateRoute` |
+| `home_page.dart` had a broken widget list, a reference to an out-of-scope `constraints`, wrong relative imports, and a missing `PropertyModel` import | did not parse | rewritten |
+| `Positioned(start:, end:)` / `Image(asset:)` / `Drawer(color:)` | invalid named parameters | `PositionedDirectional`, `Image.asset`, `backgroundColor` |
+| `PropertyServices` mutated model fields and had no `firestorePagnation` | errors + missing method used by home | typed returns, dedicated pagination query |
+| `multi_image_picker` (discontinued, incompatible with Dart 3.14) and `cached_network_image 3.2.3`, `font_awesome_flutter 10.x`, `carousel_slider 4.2.1`, `win32 5.0.6` are all too old for this SDK | compiled-code errors from the packages themselves | `image_picker` migration, dependency bumps, targeted `win32` override |
+| `l10n.yaml` used `synthetic-package: true` | build stopped at `gen_localizations` | removed, `flutter: generate: true` added |
+| `assets/fonts/poppins-Regular.ttf` vs the real `Poppins-Regular.ttf` | font would fail to bundle on case-sensitive filesystems | path corrected |
+| `test/widget_test.dart` existed as a file *and* a directory, and its content was a single escaped comment | tests never ran | removed; real tests live in `test/widget_test/` |
+| three model test files had unbalanced parentheses | parser errors at EOF | rewritten |
+
+### Improvements made while repairing
+
+- **Dark mode is now reachable** — `ThemeController` existed but nothing could
+  toggle it. The drawer has a theme switch, the preference persists, and storage
+  failure degrades gracefully instead of throwing.
+- **Pull to refresh** on the home feed, with a scrollable empty state so the
+  gesture works there too.
+- **Search failures are reported** instead of silently looking like "no results".
+- **Property detail screen rewritten** against the new tokens, with the same
+  reading order as the card, a swipeable gallery with dots, and every optional
+  Firestore field guarded (the old screen used `!` on address/area/type/price and
+  crashed on incomplete listings).
+- **Add-listing flow migrated** from the discontinued `multi_image_picker` to
+  `image_picker`, with per-photo removal in the preview grid.
+- Save/output uses `putData(bytes)` with an explicit `.jpg` object name and
+  still cleans up uploaded files if the Firestore write fails.
+- Dead code removed: `lib/views/compunants/previews.dart` (used a private preview
+  API that does not exist) and `lib/selirazer.dart` / `lib/views/used/chossetype.dart`.
+
+### Verification actually performed here
+
+Toolchain: Flutter 3.50.2 stable, Dart 3.14.2, installed in `/tmp` (not part of
+the repo; a fresh checkout needs its own SDK).
+
+```
+flutter pub get          -> resolves
+flutter analyze          -> 0 errors (77 warnings/infos remain in legacy files)
+flutter test             -> 51/51 passing
+flutter build bundle     -> succeeds (assets + fonts, FontManifest includes Poppins)
+```
+
+What was **not** verified: no Android/iOS device or emulator was available, so
+the app was never launched. UI behaviour is inferred from tests and compilation,
+not from seeing it run. `lib/firebase_options.dart` still holds placeholder
+Firebase config, so a real run against Firebase needs real values first.
+
+---
+
+## 2. UI/UX refresh pass (earlier)
+
+Direction: keep the `#00658D` brand accent and calm everything around it, rather
+than a full rebrand. The look lives in a small token layer so the card, search,
+drawer and list states stay consistent.
+
+- `lib/utills/ui_tokens.dart` — accents, surfaces, Arabic-first type scale,
+  spacing, radii, touch targets, reduced-motion helper.
+- `lib/utills/ui_helpers.dart` — directional padding, reduced-motion fade,
+  Arabic price/metric formatting (`intl`), spec chips, favorite chip, hairline.
+- `lib/routes.dart` — explicit route map (search still navigates directly).
+- Refreshed surfaces: property card, search button, image viewer, home screen,
+  drawer, bottom navigation, search screen, search results.
+- `DESIGN_DIRECTION.md` holds the written direction; `IMPLEMENTATION_SUMMARY.md`
+  holds the original pass summary (superseded where noted above).
+
+---
+
+## Good next steps
+
+1. Add real Firebase values to `lib/firebase_options.dart` (or re-run
+   `flutterfire configure`) and launch on a device.
+2. Re-check the refreshed card, home states, drawer and detail screen visually.
+3. The remaining 77 analyzer warnings are legacy: mostly `withOpacity`
+   deprecations and `prefer_const_constructors` in older screens.
+4. `multi_image_picker` is gone, so remove any stale references in docs/CI if
+   they exist elsewhere.
