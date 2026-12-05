@@ -1,5 +1,7 @@
 {
-	"cSpell.words": [
-		"catogryname"
-	]
+  "cSpell.words": [
+    "catogryname"
+  ],
+  "debug.openDebug": "neverOpen",
+  "terminal.integrated.inheritEnv": false
 }
